@@ -1,3 +1,4 @@
+// lib/services/email_verification_service.dart
 import '../models/api_response_model.dart';
 import '../core/app_constants.dart';
 import 'api_service.dart';
@@ -23,10 +24,11 @@ class EmailVerificationService {
       if (response.success) {
         return ApiResponse.success(true, message: response.message);
       } else {
-        return ApiResponse.error(response.error ?? 'Error al verificar código');
+        return ApiResponse.error(
+            response.error ?? AppConstants.emailVerificationErrorMessage);
       }
     } catch (e) {
-      return ApiResponse.error('Error de conexión: $e');
+      return ApiResponse.error(AppConstants.genericErrorMessage);
     }
   }
 
@@ -42,10 +44,11 @@ class EmailVerificationService {
       if (response.success) {
         return ApiResponse.success(true, message: response.message);
       } else {
-        return ApiResponse.error(response.error ?? 'Error al reenviar código');
+        return ApiResponse.error(
+            response.error ?? AppConstants.resendCodeErrorMessage);
       }
     } catch (e) {
-      return ApiResponse.error('Error de conexión: $e');
+      return ApiResponse.error(AppConstants.genericErrorMessage);
     }
   }
 }

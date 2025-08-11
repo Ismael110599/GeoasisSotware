@@ -1,0 +1,279 @@
+# Revisión de Código del Directorio lib
+
+## lib/services/api_service.dart
+
+**General:**
+El ApiService está bien estructurado, usando un patrón singleton para asegurar una única instancia en toda la app. Centraliza todas las solicitudes HTTP (GET, POST, PUT, DELETE), lo que es excelente para el mantenimiento. El uso de un modelo genérico ApiResponse para estandarizar las respuestas también es una buena práctica.
+
+**Fortalezas:**
+
+- **Patrón Singleton:** Correctamente implementado, asegurando el uso de un único http.Client.
+- **Lógica de API Centralizada:** Todos los métodos HTTP están en un solo lugar.
+- **Respuestas Estandarizadas:** El modelo ApiResponse simplifica el manejo de estados de éxito y error en la UI.
+- **Manejo de Timeout:** Usar .timeout() en las solicitudes es crucial para evitar que la app se quede colgada en conexiones lentas.
+- **Manejo Claro de Errores:** El método _handleError distingue entre diferentes tipos de error (por ejemplo, SocketException), lo que ayuda a proporcionar mensajes más amigables.
+- **Gestión de URL Base:** Usar AppConstants.baseUrl facilita el cambio entre entornos de desarrollo y producción.
+
+**Mejoras Realizadas:**
+
+- **Gestión de Token:** Se añadió un campo _token y un método setAuthToken. Todos los métodos de solicitud ahora usan automáticamente el token en los encabezados de autorización.
+- **Constantes de Error:** Se reemplazaron cadenas fijas por constantes de AppConstants.
+- **Método PATCH:** Se agregó un método patch para actualizaciones parciales.
+- **Eliminación de dispose():** Se borró el método innecesario dispose.
+
+## lib/services/auth_service.dart
+
+**General:**
+Este servicio proporciona una abstracción clara y necesaria para la lógica relacionada con la autenticación. Usa correctamente ApiService y StorageService para manejar las llamadas a la API y la persistencia de datos. Los métodos son directos y cubren las funciones esenciales de autenticación.
+
+**Fortalezas:**
+
+- **Separación Clara de Responsabilidades:** Encapsula correctamente la lógica de autenticación, separándola de la UI y otra lógica de negocio.
+- **Composición de Servicios:** Usa eficazmente ApiService para solicitudes y StorageService para persistencia.
+- **Métodos Completos:** Incluye login, registro, logout, obtención de perfil de usuario y verificación de estado de autenticación.
+- **Manejo de Errores:** Los métodos login y register usan try-catch para manejar excepciones y devolver un AuthResponse con mensajes de error.
+
+**Mejoras Realizadas:**
+
+- **ChangeNotifier:** La clase ahora extiende ChangeNotifier para gestión de estado.
+- **isAuthenticated:** Nueva propiedad _isAuthenticated para rastrear el estado de autenticación.
+- **login y logout:** Ahora actualizan _isAuthenticated y llaman a notifyListeners(). También configuran o limpian el token en ApiService.
+- **register:** Usa el nuevo AppConstants.userRegistrationErrorMessage.
+- **getProfile y updateUser:** Se eliminó el manejo manual de token, confiando en ApiService.
+- **tryAutoLogin:** Nuevo método para intentar login automático al iniciar la app.
+
+## lib/services/location_service.dart
+
+**General:**
+Este servicio se encargaba de enviar la ubicación del usuario al backend y obtener la posición GPS actual. Usaba ApiService y geolocator.
+
+**Fortalezas:**
+
+- **Responsabilidades Claras:** Propósito bien definido.
+- **Buen Uso de Otros Servicios:** Uso correcto de ApiService.
+- **Manejo de Permisos:** getCurrentPosition verificaba y solicitaba permisos.
+- **Ajustes de GPS Optimizados:** Usaba LocationAccuracy.high y timeLimit.
+- **Mensajes de Depuración Útiles:** Útiles para el debug.
+
+**Mejoras Realizadas:**
+
+- **Deprecado:** Este servicio se ha marcado como obsoleto ya que su funcionalidad está completamente cubierta y mejor implementada en permission_service.dart.
+
+## lib/services/permission_service.dart
+
+**General:**
+Este servicio ya contenía una funcionalidad sólida para manejar permisos de ubicación y obtener datos de ubicación.
+
+**Fortalezas:**
+
+- **Manejo Integral de Permisos:** Administra eficazmente los estados de LocationPermissionResult.
+- **Verificación de Servicio de Ubicación:** Comprueba si los servicios de ubicación están habilitados.
+- **getCurrentLocation:** Método para obtener la posición actual.
+- **getLocationStream:** Ofrece un stream para actualizaciones en tiempo real.
+
+**Mejoras Realizadas:**
+
+- No se hicieron cambios directos en este archivo, pero su existencia llevó a la obsolescencia de location_service.dart.
+
+## lib/services/storage_service.dart
+
+**General:**
+Este servicio maneja la persistencia de datos locales usando shared_preferences. Almacena y recupera tokens de usuario, datos y roles.
+
+**Fortalezas:**
+
+- **Lógica de Persistencia Clara:** Métodos bien definidos para guardar y recuperar datos.
+- **Uso de shared_preferences:** Elección adecuada para almacenamiento local.
+- **Serialización JSON:** Maneja la serialización de objetos Usuario.
+
+**Mejoras Realizadas:**
+
+- **Estado de Evento y Seguimiento:** Métodos para guardar, obtener y limpiar activeEventId y isTrackingPaused, apoyando la lógica de seguimiento en segundo plano.
+- **clearAll:** Ahora también limpia el evento activo y el estado de seguimiento pausado.
+
+## lib/services/background_location_service.dart
+
+**General:**
+Gestiona el seguimiento de ubicación en segundo plano usando workmanager. Es clave para actualizaciones continuas de ubicación.
+
+**Fortalezas:**
+
+- **Configuración Correcta de workmanager:** Inicialización y registro de tareas adecuados.
+- **Separación Clara de Responsabilidades:** Enfocado en tareas en segundo plano.
+- **Tareas con Estado:** Usa inputData para diferentes estados.
+- **Manejo de Errores:** Incluye try-catch para robustez.
+
+**Mejoras Realizadas:**
+
+- **Constantes para Nombres de Tareas:** Se reemplazaron cadenas fijas.
+- **Integración con StorageService:** Maneja evento activo y estado pausado.
+- **Simplificación de Pausa/Reanudar:** Solo actualiza la bandera en StorageService.
+- **Refinamiento de _trackUserLocation:** Verifica si el seguimiento está pausado, obtiene eventoId y userId desde StorageService y pasa el token a ApiService.
+- **Persistencia de Eventos:** Guarda y limpia activeEventId en StorageService.
+
+## lib/services/notification_service.dart
+
+**General:**
+Proporciona una API estructurada para mostrar notificaciones contextuales. Inicialmente un placeholder, ahora integrado con flutter_local_notifications.
+
+**Fortalezas:**
+
+- **API Clara y Contextual:** Métodos bien definidos para cada tipo de notificación.
+- **Limitación de Notificaciones:** Evita spam.
+- **Feedback Háptico:** Mejora la experiencia de usuario.
+- **Buena Estructura para Futuras Implementaciones:** Fácil de integrar.
+
+**Mejoras Realizadas:**
+
+- **Integración con flutter_local_notifications:** Se añadió e inicializó FlutterLocalNotificationsPlugin.
+- **Canales de Notificación:** Implementación de _setupNotificationChannels para Android.
+- **showEventActiveNotification:** Ahora muestra una notificación real.
+- **Manejo de Permisos:** Implementado para iOS y Android.
+- **Eliminación de dispose:** Innecesario para un singleton.
+
+## lib/services/asistencia_service.dart
+
+**General:**
+Servicio sencillo para registrar asistencias.
+
+**Fortalezas:**
+
+- **Propósito Claro:** Una sola responsabilidad.
+- **Uso de ApiService:** Comunicación correcta con el backend.
+- **Manejo de Autenticación:** (Antes del refactor) recuperaba y añadía token en headers.
+
+**Mejoras Realizadas:**
+
+- **Eliminación de Manejo Redundante de Token:** Ahora depende de ApiService.
+- **Constantes Centralizadas:** Sustituye cadenas fijas por AppConstants.
+- **Mejor Manejo de Errores:** Usa AppConstants.genericErrorMessage.
+
+## lib/services/dashboard_service.dart
+
+**General:**
+Administra la obtención y actualización de métricas del dashboard.
+
+**Fortalezas:**
+
+- **Propósito Claro:** Métodos bien nombrados.
+- **Uso de ApiService:** Comunicación correcta con el backend.
+
+**Mejoras Realizadas:**
+
+- **Eliminación de Manejo Redundante de Token:** Ahora depende de ApiService.
+- **Eliminación de getRawMetrics:** Simplifica el servicio.
+- **Mejor Registro de Errores:** Usa debugPrint.
+
+## lib/services/email_verification_service.dart
+
+**General:**
+Servicio enfocado en verificación de email y reenvío de códigos.
+
+**Fortalezas:**
+
+- **Propósito Claro:** Métodos bien definidos.
+- **Uso de ApiService:** Comunicación correcta con el backend.
+
+**Mejoras Realizadas:**
+
+- **Constantes Centralizadas:** Sustituye cadenas fijas por AppConstants.
+- **Mejor Manejo de Errores:** Usa AppConstants.genericErrorMessage.
+
+## lib/services/evento_service.dart
+
+**General:**
+Maneja operaciones CRUD completas para eventos, incluyendo parsing complejo por inconsistencias del backend.
+
+**Fortalezas:**
+
+- **Completo:** Cubre todas las operaciones necesarias.
+- **Parsing Defensivo:** Maneja robustamente respuestas variadas.
+- **Mapeo de Datos:** Aísla la transformación de datos backend→Flutter.
+- **Depuración Detallada:** Uso extensivo de debugPrint.
+
+**Mejoras Realizadas:**
+
+- **Eliminación de Manejo Redundante de Token:** Depende de ApiService.
+- **Constantes Centralizadas:** Sustituye cadenas fijas por AppConstants.
+- **Mejor Manejo de Errores:** Usa AppConstants.genericErrorMessage.
+- **Refactorización de obtenerEventos:** Ahora dividida en _parseEventos y _getEventosListFromResponse.
+
+## lib/utils/app_router.dart
+
+**General:**
+Gestiona el enrutamiento usando go_router con redirección basada en autenticación.
+
+**Fortalezas:**
+
+- **Uso de go_router:** Solución moderna y flexible.
+- **refreshListenable:** Integra AuthService para enrutamiento reactivo.
+- **Constructor de Errores:** Pantalla personalizada.
+
+**Mejoras Realizadas:**
+
+- **Redirección Basada en Roles:** Envía usuarios autenticados a dashboards según su rol.
+- **Integración con StorageService:** Obtiene roles para la redirección.
+- **Eliminación de navigateByRole y logout:** Lógica movida a redirect o AuthService.
+
+## lib/utils/background_task_helper.dart
+
+**General:**
+Helper para tareas periódicas, pero usando Timer.periodic en el main isolate, no como tareas reales en segundo plano.
+
+**Fortalezas:**
+
+- **Funciones Ambiciosas:** Ideas para priorización y optimización.
+- **API Clara:** Métodos fáciles de entender.
+- **Buena Estructura:** Código organizado.
+- **Depuración Detallada:** Uso de debugPrint.
+
+**Mejoras Realizadas:**
+
+- **Deprecado:** Marcado como obsoleto por no ejecutar tareas reales en segundo plano y ser redundante con workmanager.
+
+## lib/utils/colors.dart
+
+**General:**
+Archivo simple y limpio para definir la paleta de colores de la app.
+
+**Fortalezas:**
+
+- **Colores Centralizados:** Todos en un solo lugar.
+- **Nombres Claros:** Descriptivos.
+- **Paleta Consistente:** Bien seleccionada.
+
+**Mejoras Realizadas:**
+
+- **Paleta Ampliada:** Se añadieron black, extraLightGray, mediumGray, errorRed, successGreen y backgroundColor.
+
+## lib/utils/date_utils.dart
+
+**General:**
+Clase utilitaria para formateo, comparación y manipulación de fechas.
+
+**Fortalezas:**
+
+- **Completo:** Cubre muchas tareas de fecha.
+- **Código Limpio:** Bien formateado y legible.
+- **Nombres Claros:** Métodos descriptivos.
+- **Localización:** Formateo en español.
+- **Sin Dependencias:** (Antes del refactor) autosuficiente.
+
+**Mejoras Realizadas:**
+
+- **Integración con intl:** Uso del paquete para un formateo robusto y localizado.
+- **Clase Abstracta:** Renombrada a AppDateUtils para evitar conflictos y dejar claro su propósito.
+
+## lib/utils/notification_helper.dart
+
+**General:**
+Clase helper redundante que duplica notification_service.dart.
+
+**Fortalezas:**
+
+- **API Clara:** Fácil de entender.
+- **Feedback Háptico:** Incluido.
+
+**Mejoras Realizadas:**
+
+- **Deprecado:** Marcado como obsoleto por redundancia.

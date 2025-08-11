@@ -1,4 +1,7 @@
 // lib/services/location_service.dart
+
+// DEPRECATED: This service is deprecated. Please use PermissionService for location functionalities.
+
 import '../models/api_response_model.dart';
 import '../core/app_constants.dart';
 import 'api_service.dart';
@@ -13,6 +16,7 @@ class LocationService {
 
   final ApiService _apiService = ApiService();
 
+  @deprecated
   Future<ApiResponse<Map<String, dynamic>>> updateUserLocation({
     required String userId,
     required double latitude,
@@ -46,6 +50,7 @@ class LocationService {
   }
 
   /// 🆕 MÉTODO A1.1: Actualizar ubicación y obtener respuesta completa del backend
+  @deprecated
   Future<LocationResponseModel?> updateUserLocationComplete({
     required String userId,
     required double latitude,
@@ -98,6 +103,7 @@ class LocationService {
   }
 
   /// 🆕 MÉTODO A1.1: Obtener posición GPS actual
+  @deprecated
   Future<Position?> getCurrentPosition() async {
     try {
       debugPrint('📍 Obteniendo posición GPS actual');

@@ -57,5 +57,34 @@ class StorageService {
     await prefs.remove(AppConstants.userDataKey);
     await prefs.remove(AppConstants.userRoleKey);
     await prefs.remove(AppConstants.userIdKey);
+    await clearActiveEvent();
+    await saveTrackingPaused(false);
   }
+
+  // Event and Tracking State
+  Future<void> saveActiveEvent(String eventId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.activeEventKey, eventId);
+  }
+
+  Future<String?> getActiveEvent() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(AppConstants.activeEventKey);
+  }
+
+  Future<void> clearActiveEvent() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(AppConstants.activeEventKey);
+  }
+
+  Future<void> saveTrackingPaused(bool isPaused) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.isTrackingPausedKey, isPaused);
+  }
+
+  Future<bool> isTrackingPaused() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(AppConstants.isTrackingPausedKey) ?? false;
+  }
+}
 }

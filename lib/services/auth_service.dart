@@ -1,17 +1,30 @@
 // lib/services/auth_service.dart
+import 'package:flutter/foundation.dart';
 import '../models/usuario_model.dart';
 import '../models/auth_response_model.dart';
 import '../core/app_constants.dart';
 import 'api_service.dart';
 import 'storage_service.dart';
 
-class AuthService {
+class AuthService with ChangeNotifier {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
 
   final ApiService _apiService = ApiService();
   final StorageService _storageService = StorageService();
+
+  bool _isAuthenticated = false;
+  bool get isAuthenticated => _isAuthenticated;
+
+  Future<void> tryAutoLogin() async {
+    final token = await _storageService.getToken();
+    if (token != null) {
+      _isAuthenticated = true;
+      _apiService.setAuthToken(token);
+      notifyListeners();
+    }
+  }
 
   Future<AuthResponse> login(String correo, String contrasena) async {
     try {
@@ -27,11 +40,13 @@ class AuthService {
         final authResponse = AuthResponse.fromJson(response.data!);
 
         if (authResponse.ok && authResponse.token != null) {
-          // Guardar token y datos de usuario
           await _storageService.saveToken(authResponse.token!);
           if (authResponse.usuario != null) {
             await _storageService.saveUser(authResponse.usuario!);
           }
+          _apiService.setAuthToken(authResponse.token);
+          _isAuthenticated = true;
+          notifyListeners();
         }
 
         return authResponse;
@@ -74,7 +89,7 @@ class AuthService {
       } else {
         return AuthResponse(
           ok: false,
-          mensaje: response.error ?? 'Error al registrar usuario',
+          mensaje: response.error ?? AppConstants.userRegistrationErrorMessage,
         );
       }
     } catch (e) {
@@ -87,12 +102,8 @@ class AuthService {
 
   Future<Usuario?> getProfile(String userId) async {
     try {
-      final token = await _storageService.getToken();
-      if (token == null) return null;
-
       final response = await _apiService.get(
         '${AppConstants.profileEndpoint}/$userId',
-        headers: AppConstants.getAuthHeaders(token),
       );
 
       if (response.success && response.data != null) {
@@ -109,13 +120,9 @@ class AuthService {
 
   Future<bool> updateUser(String userId, Map<String, dynamic> userData) async {
     try {
-      final token = await _storageService.getToken();
-      if (token == null) return false;
-
       final response = await _apiService.put(
         '/usuarios/$userId',
         body: userData,
-        headers: AppConstants.getAuthHeaders(token),
       );
 
       return response.success;
@@ -126,11 +133,9 @@ class AuthService {
 
   Future<void> logout() async {
     await _storageService.clearAll();
-  }
-
-  Future<bool> isLoggedIn() async {
-    final token = await _storageService.getToken();
-    return token != null;
+    _apiService.setAuthToken(null);
+    _isAuthenticated = false;
+    notifyListeners();
   }
 
   Future<Usuario?> getCurrentUser() async {

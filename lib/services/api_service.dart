@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../core/app_constants.dart';
 import '../models/api_response_model.dart';
+import 'storage_service.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -11,6 +12,21 @@ class ApiService {
   ApiService._internal();
 
   final http.Client _client = http.Client();
+  String? _token;
+
+  Future<void> loadToken() async {
+    _token = await StorageService.getToken();
+  }
+
+  void setAuthToken(String? token) {
+    _token = token;
+  }
+
+  Map<String, String> _getHeaders() {
+    return _token != null
+        ? AppConstants.getAuthHeaders(_token!)
+        : AppConstants.defaultHeaders;
+  }
 
   Future<ApiResponse<Map<String, dynamic>>> get(
     String endpoint, {
@@ -21,7 +37,7 @@ class ApiService {
       final response = await _client
           .get(
             uri,
-            headers: headers ?? AppConstants.defaultHeaders,
+            headers: headers ?? _getHeaders(),
           )
           .timeout(AppConstants.apiTimeout);
 
@@ -41,7 +57,7 @@ class ApiService {
       final response = await _client
           .post(
             uri,
-            headers: headers ?? AppConstants.defaultHeaders,
+            headers: headers ?? _getHeaders(),
             body: body != null ? json.encode(body) : null,
           )
           .timeout(AppConstants.apiTimeout);
@@ -62,7 +78,28 @@ class ApiService {
       final response = await _client
           .put(
             uri,
-            headers: headers ?? AppConstants.defaultHeaders,
+            headers: headers ?? _getHeaders(),
+            body: body != null ? json.encode(body) : null,
+          )
+          .timeout(AppConstants.apiTimeout);
+
+      return _handleResponse(response);
+    } catch (e) {
+      return ApiResponse.error(_handleError(e));
+    }
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> patch(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final uri = Uri.parse('${AppConstants.baseUrl}$endpoint');
+      final response = await _client
+          .patch(
+            uri,
+            headers: headers ?? _getHeaders(),
             body: body != null ? json.encode(body) : null,
           )
           .timeout(AppConstants.apiTimeout);
@@ -82,7 +119,7 @@ class ApiService {
       final response = await _client
           .delete(
             uri,
-            headers: headers ?? AppConstants.defaultHeaders,
+            headers: headers ?? _getHeaders(),
           )
           .timeout(AppConstants.apiTimeout);
 
@@ -97,17 +134,13 @@ class ApiService {
       final dynamic rawData = json.decode(response.body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        // Normalizar la respuesta para que siempre sea un Map
         Map<String, dynamic> data;
 
         if (rawData is List) {
-          // Si el backend retorna un array directo, lo wrapeamos
           data = {'data': rawData};
         } else if (rawData is Map<String, dynamic>) {
-          // Si ya es un Map, lo usamos directamente
           data = rawData;
         } else {
-          // Caso inesperado, wrapeamos el valor
           data = {'data': rawData};
         }
 
@@ -116,11 +149,11 @@ class ApiService {
           message: data['mensaje'] ?? data['message'] ?? 'Success',
         );
       } else {
-        // Para errores, intentamos extraer el mensaje
-        String errorMessage = 'Error desconocido';
+        String errorMessage = AppConstants.genericErrorMessage;
 
         if (rawData is Map<String, dynamic>) {
-          errorMessage = rawData['error'] ?? rawData['mensaje'] ?? errorMessage;
+          errorMessage =
+              rawData['error'] ?? rawData['mensaje'] ?? errorMessage;
         }
 
         return ApiResponse.error(
@@ -130,7 +163,7 @@ class ApiService {
       }
     } catch (e) {
       return ApiResponse.error(
-        'Error al procesar respuesta: ${response.body}',
+        '${AppConstants.genericErrorMessage}: ${response.body}',
         message: 'Parse Error',
       );
     }
@@ -140,13 +173,9 @@ class ApiService {
     if (error is SocketException) {
       return AppConstants.networkErrorMessage;
     } else if (error is HttpException) {
-      return 'Error HTTP: ${error.message}';
+      return 'HTTP Error: ${error.message}';
     } else {
-      return 'Error: ${error.toString()}';
+      return error.toString();
     }
-  }
-
-  void dispose() {
-    _client.close();
   }
 }

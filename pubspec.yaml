@@ -42,6 +42,9 @@ dependencies:
   # Utils - Actualizado
   intl: ^0.20.2 # ✅ ACTUALIZADO: Mejor localización
 
+  # Notifications
+  flutter_local_notifications: ^19.4.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

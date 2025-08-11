@@ -12,9 +12,9 @@ class BackgroundLocationService {
   factory BackgroundLocationService() => _instance;
   BackgroundLocationService._internal();
 
-  static const String taskName = "locationTracking";
+  static const String _taskName = "locationTrackingTask";
+  final StorageService _storageService = StorageService();
 
-  /// Inicializa el servicio de background
   Future<void> initialize() async {
     await Workmanager().initialize(
       callbackDispatcher,
@@ -22,99 +22,94 @@ class BackgroundLocationService {
     );
   }
 
-  /// Inicia tracking continuo para un evento específico
   Future<void> startEventTracking(String eventoId) async {
     try {
-      // Guardar el evento que se está tracking
-      // TODO: Guardar evento activo para persistencia
+      await _storageService.saveActiveEvent(eventoId);
+      await _storageService.saveTrackingPaused(false);
+
+      final token = await _storageService.getToken();
 
       await Workmanager().registerPeriodicTask(
-        taskName,
-        taskName,
-        frequency: const Duration(seconds: 30), // ✅ OPTIMIZADO PARA A1.1
-        initialDelay: const Duration(seconds: 30),
+        _taskName,
+        _taskName,
+        frequency: const Duration(seconds: AppConstants.trackingIntervalSeconds),
+        initialDelay: const Duration(seconds: 10),
         inputData: {
-          'eventoId': eventoId,
           'action': 'trackLocation',
+          'token': token,
         },
+        existingWorkPolicy: ExistingWorkPolicy.replace,
       );
 
-      debugPrint('📍 Tracking iniciado para evento: $eventoId');
+      debugPrint('📍 Background tracking started for event: $eventoId');
     } catch (e) {
-      debugPrint('Error iniciando tracking: $e');
+      debugPrint('Error starting background tracking: $e');
     }
   }
 
-  /// Detiene tracking cuando el evento termina
   Future<void> stopEventTracking() async {
     try {
-      await Workmanager().cancelByUniqueName(taskName);
-      debugPrint('📍 Tracking detenido');
+      await Workmanager().cancelByUniqueName(_taskName);
+      await _storageService.clearActiveEvent();
+      await _storageService.saveTrackingPaused(false);
+      debugPrint('📍 Background tracking stopped');
     } catch (e) {
-      debugPrint('Error deteniendo tracking: $e');
+      debugPrint('Error stopping background tracking: $e');
     }
   }
 
-  /// Pausa tracking durante receso
   Future<void> pauseTracking() async {
-    // Cambiar la lógica del tracking, no cancelar completamente
-    await Workmanager().registerPeriodicTask(
-      "${taskName}_paused",
-      "${taskName}_paused",
-      frequency: const Duration(minutes: 15),
-      inputData: {
-        'action': 'pausedMode',
-      },
-    );
+    await _storageService.saveTrackingPaused(true);
+    debugPrint('📍 Background tracking paused');
   }
 
-  /// Reanuda tracking después del receso
-  Future<void> resumeTracking(String eventoId) async {
-    await Workmanager().cancelByUniqueName("${taskName}_paused");
-    await startEventTracking(eventoId);
+  Future<void> resumeTracking() async {
+    await _storageService.saveTrackingPaused(false);
+    debugPrint('📍 Background tracking resumed');
   }
 }
 
-/// Callback que se ejecuta en background
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
-      debugPrint('📍 Background task ejecutándose: $task');
+      debugPrint('📍 Background task executing: $task');
 
-      switch (inputData?['action']) {
-        case 'trackLocation':
-          await _trackUserLocation(inputData?['eventoId']);
-          break;
-        case 'pausedMode':
-          debugPrint('📍 Modo pausado - no verificando ubicación');
-          break;
-        default:
-          debugPrint('📍 Acción desconocida: ${inputData?['action']}');
+      if (inputData?['action'] == 'trackLocation') {
+        await _trackUserLocation(inputData);
       }
 
       return Future.value(true);
     } catch (e) {
-      debugPrint('❌ Error en background task: $e');
+      debugPrint('❌ Error in background task: $e');
       return Future.value(false);
     }
   });
 }
 
-/// Función que ejecuta el tracking real
-Future<void> _trackUserLocation(String? eventoId) async {
-  if (eventoId == null) return;
+Future<void> _trackUserLocation(Map<String, dynamic>? inputData) async {
+  final storageService = StorageService();
+  final isPaused = await storageService.isTrackingPaused();
+  if (isPaused) {
+    debugPrint('📍 Tracking is paused. Skipping location update.');
+    return;
+  }
+
+  final eventoId = await storageService.getActiveEvent();
+  if (eventoId == null) {
+    debugPrint('No active event to track. Stopping task.');
+    await BackgroundLocationService().stopEventTracking();
+    return;
+  }
 
   try {
-    // 1. Verificar permisos
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
-      debugPrint('❌ Sin permisos de ubicación en background');
+      debugPrint('❌ No location permissions in background.');
       return;
     }
 
-    // 2. Obtener ubicación actual
     Position position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
@@ -122,36 +117,37 @@ Future<void> _trackUserLocation(String? eventoId) async {
       ),
     );
 
-    // 3. Enviar al backend
     final apiService = ApiService();
-    final storageService = StorageService();
+    final token = inputData?['token'];
+    if (token != null) {
+      apiService.setAuthToken(token);
+    }
 
-    final user = await storageService.getUser();
-    if (user == null) return;
+    final userId = await storageService.getUserId();
+    if (userId == null) return;
 
     final response = await apiService.post(
       AppConstants.locationEndpoint,
       body: {
-        'userId': user.id,
+        'userId': userId,
         'latitude': position.latitude,
         'longitude': position.longitude,
         'eventoId': eventoId,
-        'backgroundUpdate': true, // Indicar que es update de background
+        'backgroundUpdate': true,
       },
     );
 
     if (response.success) {
-      debugPrint('📍 Ubicación enviada desde background');
-
-      // 4. Verificar si salió del perímetro
+      debugPrint('📍 Location sent from background');
       final data = response.data;
       if (data != null && data['insideGeofence'] == false) {
-        debugPrint(
-            '⚠️ Usuario salió del perímetro - iniciando período de gracia');
-        // Aquí podríamos enviar una notificación
+        debugPrint('⚠️ User is outside the geofence.');
+        // TODO: Implement notification logic here
       }
+    } else {
+      debugPrint('Error sending location from background: ${response.error}');
     }
   } catch (e) {
-    debugPrint('❌ Error en tracking background: $e');
+    debugPrint('❌ Error in background tracking: $e');
   }
 }

@@ -35,6 +35,10 @@ class AppConstants {
   static const String userDataKey = 'user_data';
   static const String userIdKey = 'user_id';
 
+  // Background Service
+  static const String activeEventKey = 'active_event';
+  static const String isTrackingPausedKey = 'is_tracking_paused';
+
   // User Roles - COHERENTE CON BACKEND
   static const String adminRole = 'admin';
   static const String docenteRole = 'docente';
@@ -93,6 +97,25 @@ class AppConstants {
       'Error al eliminar el Docente.';
   static const String duplicateEmailErrorMessage =
       'Ya existe un usuario con este correo electrónico.';
+
+  static const String userRegistrationErrorMessage = 'Error al registrar usuario';
+
+  // Asistencia
+  static const String noActiveSessionErrorMessage = 'No hay sesión activa';
+  static const String attendanceRegistrationErrorMessage = 'Error al registrar asistencia';
+
+  // Email Verification
+  static const String emailVerificationErrorMessage = 'Error al verificar código';
+  static const String resendCodeErrorMessage = 'Error al reenviar código';
+
+  // Eventos
+  static const String eventCreationErrorMessage = 'Error al crear evento';
+  static const String eventUpdateErrorMessage = 'Error al actualizar evento';
+
+  // Student Attendance Manager
+  static const String trackingStartErrorMessage = 'Error iniciando tracking';
+  static const String locationUpdateErrorMessage = 'Error actualizando ubicación';
+  static const String attendanceRegistrationFailedMessage = 'No se puede registrar asistencia en este momento';
 
   // Success Messages
   static const String loginSuccessMessage = '¡Inicio de sesión exitoso!';
