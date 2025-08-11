@@ -1,9 +1,9 @@
 // lib/screens/create_professor_screen.dart
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../utils/colors.dart';
-import '../utils/app_router.dart';
 import '../services/auth_service.dart';
 import '../core/app_constants.dart';
 
@@ -152,7 +152,7 @@ class _CreateProfessorScreenState extends State<CreateProfessorScreen> {
 
               // Botón cancelar
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => context.pop(),
                 child: const Text(
                   'Cancelar',
                   style: TextStyle(

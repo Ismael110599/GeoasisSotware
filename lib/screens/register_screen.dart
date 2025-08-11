@@ -1,9 +1,9 @@
 // lib/screens/register_screen.dart - SOLO ESTUDIANTES
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../utils/colors.dart';
-import '../utils/app_router.dart';
 import '../services/auth_service.dart';
 import '../core/app_constants.dart';
 import '../widgets/email_verification_dialog.dart';
@@ -36,7 +36,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.darkGray),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.pop(),
         ),
       ),
       body: SafeArea(
@@ -249,7 +249,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => context.pop(),
                     child: const Text(
                       'Iniciar Sesión',
                       style: TextStyle(
@@ -314,42 +314,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
         correo.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      AppRouter.showSnackBar(
-        'Por favor completa todos los campos',
-        isError: true,
-      );
+      _showSnackBar('Por favor completa todos los campos', isError: true);
       return;
     }
 
     if (nombre.length < 2) {
-      AppRouter.showSnackBar(
-        'El nombre debe tener al menos 2 caracteres',
-        isError: true,
-      );
+      _showSnackBar('El nombre debe tener al menos 2 caracteres', isError: true);
       return;
     }
 
     if (!_isValidEmail(correo)) {
-      AppRouter.showSnackBar(
-        'Por favor ingresa un correo válido',
-        isError: true,
-      );
+      _showSnackBar('Por favor ingresa un correo válido', isError: true);
       return;
     }
 
     if (password.length < 6) {
-      AppRouter.showSnackBar(
-        'La contraseña debe tener al menos 6 caracteres',
-        isError: true,
-      );
+      _showSnackBar('La contraseña debe tener al menos 6 caracteres', isError: true);
       return;
     }
 
     if (password != confirmPassword) {
-      AppRouter.showSnackBar(
-        'Las contraseñas no coinciden',
-        isError: true,
-      );
+      _showSnackBar('Las contraseñas no coinciden', isError: true);
       return;
     }
 
@@ -374,7 +359,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           );
         }
       } else {
-        AppRouter.showSnackBar(
+        _showSnackBar(
           response.mensaje.isNotEmpty
               ? response.mensaje
               : 'Error al crear la cuenta de estudiante',
@@ -382,7 +367,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       }
     } catch (e) {
-      AppRouter.showSnackBar(
+      _showSnackBar(
         'Error de conexión. Verifica tu internet.',
         isError: true,
       );
@@ -393,6 +378,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? Colors.red : Colors.green,
+        ),
+      );
     }
   }
 

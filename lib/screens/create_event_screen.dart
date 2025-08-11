@@ -1,9 +1,9 @@
 // lib/screens/create_event_screen.dart - HORARIOS ESPECÍFICOS POR DÍA
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../utils/colors.dart';
-import '../utils/app_router.dart';
 import '../services/evento_service.dart';
 import '../models/evento_model.dart';
 import '../core/app_constants.dart';
@@ -213,7 +213,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
               // Botón cancelar
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => context.pop(),
                 child: const Text(
                   'Cancelar',
                   style: TextStyle(
@@ -714,9 +714,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
   /// ✅ NUEVO: Método para abrir el selector de ubicación
   Future<void> _openLocationPicker() async {
-    final result = await Navigator.of(context).pushNamed(
+    final result = await context.push(
       AppConstants.locationPickerRoute,
-      arguments: {
+      extra: {
         'initialLatitude': _selectedLatitude,
         'initialLongitude': _selectedLongitude,
         'initialRange': _selectedRange,
@@ -913,12 +913,12 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
 
         if (response.success) {
-          AppRouter.showSnackBar('¡Evento actualizado exitosamente!');
+          _showSnackBar('¡Evento actualizado exitosamente!');
           if (mounted) {
-            Navigator.of(context).pop(true);
+            context.pop(true);
           }
         } else {
-          AppRouter.showSnackBar(
+          _showSnackBar(
             response.error ?? response.message,
             isError: true,
           );
@@ -938,12 +938,12 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         );
 
         if (response.success) {
-          AppRouter.showSnackBar('¡Evento creado exitosamente!');
-          if (mounted) Navigator.of(context).pop(true);
+          _showSnackBar('¡Evento creado exitosamente!');
+          if (mounted) context.pop(true);
         } else {
           debugPrint('❌ Error del backend: ${response.error}');
           debugPrint('❌ Mensaje del backend: ${response.message}');
-          AppRouter.showSnackBar(
+          _showSnackBar(
             response.error ?? response.message,
             isError: true,
           );
@@ -951,7 +951,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       }
     } catch (e) {
       debugPrint('❌ Error completo: $e');
-      AppRouter.showSnackBar(
+      _showSnackBar(
         'Error: ${e.toString()}',
         isError: true,
       );
@@ -964,16 +964,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
 
   bool _validateForm() {
     if (_tituloController.text.trim().isEmpty) {
-      AppRouter.showSnackBar('El título del evento es requerido',
-          isError: true);
+      _showSnackBar('El título del evento es requerido', isError: true);
       return false;
     }
 
     if (_isMultiDay) {
       // Validaciones para eventos multi-día
       if (_eventDays.isEmpty) {
-        AppRouter.showSnackBar('Agrega al menos un día al evento',
-            isError: true);
+        _showSnackBar('Agrega al menos un día al evento', isError: true);
         return false;
       }
 
@@ -984,7 +982,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         final finalMinutos = day.horaFinal.hour * 60 + day.horaFinal.minute;
 
         if (finalMinutos <= inicioMinutos) {
-          AppRouter.showSnackBar(
+          _showSnackBar(
             'En el día ${i + 1}, la hora de fin debe ser posterior a la de inicio',
             isError: true,
           );
@@ -996,7 +994,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       final fechas = _eventDays.map((day) => day.fecha).toList();
       final fechasUnicas = fechas.toSet();
       if (fechas.length != fechasUnicas.length) {
-        AppRouter.showSnackBar(
+        _showSnackBar(
           'No puede haber fechas duplicadas en el evento',
           isError: true,
         );
@@ -1005,17 +1003,17 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     } else {
       // Validaciones para eventos de un día
       if (_fechaUnica == null) {
-        AppRouter.showSnackBar('Selecciona la fecha del evento', isError: true);
+        _showSnackBar('Selecciona la fecha del evento', isError: true);
         return false;
       }
 
       if (_horaInicio == null) {
-        AppRouter.showSnackBar('Selecciona la hora de inicio', isError: true);
+        _showSnackBar('Selecciona la hora de inicio', isError: true);
         return false;
       }
 
       if (_horaFinal == null) {
-        AppRouter.showSnackBar('Selecciona la hora de fin', isError: true);
+        _showSnackBar('Selecciona la hora de fin', isError: true);
         return false;
       }
 
@@ -1024,7 +1022,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       final finalMinutos = _horaFinal!.hour * 60 + _horaFinal!.minute;
 
       if (finalMinutos <= inicioMinutos) {
-        AppRouter.showSnackBar(
+        _showSnackBar(
           'La hora de fin debe ser posterior a la de inicio',
           isError: true,
         );
@@ -1033,6 +1031,17 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     }
 
     return true;
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? Colors.red : Colors.green,
+        ),
+      );
+    }
   }
 
   @override

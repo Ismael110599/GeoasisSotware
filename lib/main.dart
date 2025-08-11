@@ -12,7 +12,7 @@ class GeoAssistApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
 
@@ -21,10 +21,8 @@ class GeoAssistApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
 
-      // Navigation Configuration (Simple routing for now)
-      navigatorKey: AppRouter.navigatorKey,
-      onGenerateRoute: AppRouter.generateRoute,
-      initialRoute: AppConstants.loginRoute,
+      // Navigation Configuration with GoRouter
+      routerConfig: AppRouter.router,
 
       // App-wide configurations
       builder: (context, child) {

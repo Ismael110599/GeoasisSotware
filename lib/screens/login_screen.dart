@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../utils/colors.dart';
-import '../utils/app_router.dart';
 import '../services/auth_service.dart';
 import '../core/app_constants.dart';
+import '../utils/app_router.dart'; // Importar para usar navigateByRole
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -142,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 text: 'Registrarse',
                 onPressed: () {
                   // Navegar a la pantalla de registro
-                  AppRouter.goToRegister();
+                  context.push(AppConstants.registerRoute);
                 },
                 isPrimary: false,
               ),
@@ -194,18 +195,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // Validaciones básicas
     if (correo.isEmpty || password.isEmpty) {
-      AppRouter.showSnackBar(
-        'Por favor completa todos los campos',
-        isError: true,
-      );
+      _showSnackBar('Por favor completa todos los campos', isError: true);
       return;
     }
 
     if (!_isValidEmail(correo)) {
-      AppRouter.showSnackBar(
-        'Por favor ingresa un correo válido',
-        isError: true,
-      );
+      _showSnackBar('Por favor ingresa un correo válido', isError: true);
       return;
     }
 
@@ -218,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final response = await _authService.login(correo, password);
 
       if (response.ok && response.usuario != null) {
-        AppRouter.showSnackBar(
+        _showSnackBar(
           response.mensaje.isNotEmpty
               ? response.mensaje
               : AppConstants.loginSuccessMessage,
@@ -226,9 +221,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
         // Determinar la ruta según el rol del usuario
         final usuario = response.usuario!;
-        _navigateByRole(usuario.rol, usuario.nombre);
+        AppRouter.navigateByRole(context, usuario.rol, usuario.nombre);
       } else {
-        AppRouter.showSnackBar(
+        _showSnackBar(
           response.mensaje.isNotEmpty
               ? response.mensaje
               : AppConstants.invalidCredentialsMessage,
@@ -236,7 +231,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e) {
-      AppRouter.showSnackBar(
+      _showSnackBar(
         AppConstants.networkErrorMessage,
         isError: true,
       );
@@ -249,22 +244,14 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _navigateByRole(String rol, String userName) {
-    switch (rol) {
-      case AppConstants.adminRole:
-        // Admin va al dashboard inteligente
-        AppRouter.goToDashboard(userName: userName);
-        break;
-      case AppConstants.docenteRole:
-        // Docente va al dashboard
-        AppRouter.goToDashboard(userName: userName);
-        break;
-      case AppConstants.estudianteRole:
-        // Estudiante va al dashboard
-        AppRouter.goToStudentDashboard(userName: userName);
-        break;
-      default:
-        AppRouter.goToLogin();
+  void _showSnackBar(String message, {bool isError = false}) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? Colors.red : Colors.green,
+        ),
+      );
     }
   }
 

@@ -1,6 +1,6 @@
 // lib/screens/dashboard_screen.dart - VERSIÓN COMPLETA ESTILO WHATSAPP
 import 'package:flutter/material.dart';
-import 'package:geo_asist_front/utils/app_router.dart';
+import 'package:go_router/go_router.dart';
 import '../utils/colors.dart';
 import '../services/dashboard_service.dart';
 import '../services/evento_service.dart';
@@ -13,6 +13,7 @@ import '../widgets/admin_dashboard_widgets.dart';
 import '../widgets/professor_dashboard_widgets.dart';
 import '../widgets/loading_skeleton.dart';
 import '../core/app_constants.dart';
+import '../utils/app_router.dart';
 
 class DashboardScreen extends StatefulWidget {
   final String userName;
@@ -72,7 +73,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } catch (e) {
       debugPrint('Error cargando usuario: $e');
       // Si no hay usuario, redirigir al login
-      AppRouter.logout();
+      if (mounted) {
+        AppRouter.logout(context);
+      }
     } finally {
       setState(() => _isLoadingUser = false);
     }
@@ -169,7 +172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return _buildErrorState(
         'No se pudo cargar la información del usuario',
         'Inicia sesión nuevamente',
-        () => AppRouter.logout(),
+        () => AppRouter.logout(context),
       );
     }
 
@@ -360,7 +363,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 24),
           CustomButton(
             text: 'Cerrar Sesión',
-            onPressed: () => AppRouter.logout(),
+            onPressed: () => AppRouter.logout(context),
           ),
         ],
       ),
@@ -516,7 +519,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           // Botón Cancelar
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => context.pop(),
             style: TextButton.styleFrom(
               foregroundColor: Colors.grey[600],
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -533,8 +536,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           // Botón Cerrar Sesión
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
-              AppRouter.logout();
+              context.pop();
+              AppRouter.logout(context);
             },
             style: TextButton.styleFrom(
               foregroundColor: Colors.red,
