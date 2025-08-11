@@ -72,7 +72,11 @@
         <!-- ✅ Google Maps API Key -->
         <meta-data 
             android:name="com.google.android.geo.API_KEY"
+<<<<<<< HEAD
             android:value="AIzaSyAw-8moLgwrGXN1UtMGgvISsJOxbXZL_Ts" />
+=======
+            android:value="AIzaSyB7aK19MzXW4bBXvvyoAH9OqeXDwa4zbOU" />
+>>>>>>> 3324b220f1bf4ce5fe73e615b553c36f5b1e19a6
     </application>
     
     <queries>
